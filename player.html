@@ -1,0 +1,30 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rocket Sellers</title><link rel="stylesheet" href="style.css"></head><body><div class="wrap" id="app"></div>
+<script>
+const $=document.getElementById('app');let ws,S=null,err='';const qs=new URLSearchParams(location.search);
+const tx=(t,c)=>{const e=document.createElement('div');if(c)e.className=c;e.textContent=t;return e};
+const snd=o=>ws&&ws.readyState===1&&ws.send(JSON.stringify(o));
+function conn(first){ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
+ ws.onopen=()=>{if(sessionStorage.pid&&sessionStorage.pc)snd({t:'join',code:sessionStorage.pc,id:sessionStorage.pid})};
+ ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.t==='joined'){sessionStorage.pid=m.id;err=''}
+  if(m.t==='err'){err=m.m;if(sessionStorage.pid){sessionStorage.removeItem('pid')}draw()}
+  if(m.t==='s'){S=m;draw()}};ws.onclose=()=>setTimeout(()=>conn(),1500)}
+function join(){const n=document.getElementById('n').value,c=document.getElementById('c').value.trim();sessionStorage.pc=c;sessionStorage.removeItem('pid');snd({t:'join',code:c,name:n})}
+function opts(list,fn,sel,mark){list.forEach((o,k)=>{const b=document.createElement('button');b.className='opt'+(sel===k?' sel':'')+(mark!=null?(k===mark?' ok':(sel===k?' no':'')):'');b.textContent='ABCD'[k]+') '+o;if(!fn)b.disabled=true;else b.onclick=()=>fn(k);$.append(b)})}
+let tick;function draw(){clearInterval(tick);$.replaceChildren();$.append(Object.assign(tx('🚀 ROCKET SELLERS','big'),{style:'text-align:center'}));
+ if(!S||!S.me){const c=document.createElement('div');c.className='card';c.innerHTML='<input id="n" maxlength="16" placeholder="Tu nombre o apodo"><input id="c" inputmode="numeric" placeholder="Código de sala">';
+  $.append(c);document.getElementById('c').value=qs.get('c')||sessionStorage.pc||'';const b=document.createElement('button');b.textContent='¡Entrar a la carrera!';b.onclick=join;$.append(b);if(err)$.append(tx(err,'red'));return}
+ const me=S.me;const top=tx(`${me.score} pts · puesto ${me.rank}/${S.players.length} ${me.medals.join(' ')}`,'chip');$.append(top);
+ const bar=document.createElement('div');bar.className='bar';const bi=document.createElement('i');bi.style.width=Math.min(100,me.score/S.goal*100)+'%';bar.append(bi);$.append(bar,tx('🏁 Meta: '+S.goal+' pts',''));
+ if(S.ph==='lobby'){$.append(tx('Sala de espera — esperando al instructor…','big'));const c=document.createElement('div');c.className='card';S.players.forEach(p=>c.append(Object.assign(tx('🚀 '+p.name,'chip'),{})));$.append(c);return}
+ if(S.ph==='final'){const c=document.createElement('div');c.className='card';c.append(tx(['🥇 ¡EL REY DE LAS VENTAS!','🥈 ASESOR ÉLITE','🥉 EXPERTO EN OBJECIONES'][me.rank-1]||('Puesto '+me.rank),'big'),tx(me.score+' puntos',''));$.append(c);return}
+ if(me.bomb&&(S.ph==='question'||S.ph==='reveal')){const c=document.createElement('div');c.className='card';c.append(tx('💣 Tienes una bomba de objeción. Lánzala a un compañero:','y'));
+  S.players.filter(p=>p.id!==me.id).forEach(p=>{const b=document.createElement('button');b.className='alt';b.style.margin='4px';b.textContent=p.name;b.onclick=()=>snd({t:'bomb',target:p.id});c.append(b)});$.append(c)}
+ if(S.ph==='question'){const c=document.createElement('div');c.className='card';c.append(tx(S.q.q,'big'));const t=document.createElement('div');t.className='bar';const ti=document.createElement('i');t.append(ti);c.append(t);$.append(c);
+  tick=setInterval(()=>{ti.style.width=Math.max(0,(S.dl-Date.now())/200)+'%'},100);
+  opts(S.q.o,me.ans==null?k=>{snd({t:'ans',i:k})}:null,me.ans);if(me.ans!=null)$.append(tx('✔ Respuesta enviada. Esperando a los demás…','y'))}
+ if(S.ph==='bomb'){if(me.bq){const c=document.createElement('div');c.className='card';c.append(tx('💣 '+me.bq.from+' te lanzó una bomba. ¡Neutralízala!','y'),tx(me.bq.q,'big'));$.append(c);opts(me.bq.o,me.bq.done?null:k=>snd({t:'bans',i:k}));}else $.append(tx('💣 Bombas en el aire… observa la pantalla del instructor.','big'))}
+ if(S.ph==='reveal'){if(S.rev){const l=me.last;$.append(tx(l&&l.ok?`✅ ¡Correcto! +${l.gain}`:(l&&l.none?'⏱ Sin respuesta':`❌ Incorrecta ${l?l.gain:''}`),'big'));opts(S.rev.o,null,me.ans,S.rev.ok);$.append(tx('💡 '+S.rev.e,'card'))}
+  else if(me.last)$.append(tx(me.last.ok?`🧯 ¡Bomba neutralizada! +${me.last.gain}`:`💥 La bomba te alcanzó ${me.last.gain}`,'big'))}
+ S.log.forEach(l=>$.append(tx(l,'chip')))}
+conn();draw();
+</script></body></html>

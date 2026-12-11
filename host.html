@@ -1,0 +1,38 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rocket Sellers · Instructor</title><link rel="stylesheet" href="style.css"></head><body><div class="wrap" id="app">Conectando…</div>
+<script>
+const $=document.getElementById('app');let ws,S=null;const code=sessionStorage.hc||'';
+function conn(){ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
+ ws.onopen=()=>ws.send(JSON.stringify({t:'host',code:sessionStorage.hc||''}));
+ ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.t==='s'){sessionStorage.hc=m.code;S=m;draw()}};ws.onclose=()=>setTimeout(conn,1500)}
+const tx=(t,c)=>{const e=document.createElement('div');if(c)e.className=c;e.textContent=t;return e};
+const cmd=t=>ws.send(JSON.stringify({t}));
+function btn(l,t,cls){const b=document.createElement('button');b.textContent=l;if(cls)b.className=cls;b.onclick=()=>cmd(t);return b}
+function track(){const d=document.createElement('div');d.className='card';S.players.forEach(p=>{const l=document.createElement('div');l.className='lane';
+ const n=document.createElement('b');n.textContent=p.name+' · '+p.score;l.append(n,Object.assign(document.createElement('div'),{className:'fin'}));
+ const r=document.createElement('div');r.className='rk';r.textContent=p.bomb?'🚀💣':'🚀';r.style.left=`calc(${Math.min(p.pct,100)}% * .8 + 120px)`;l.append(r);d.append(l)});return d}
+let tick;function draw(){clearInterval(tick);$.replaceChildren();
+ const h=tx('','');h.innerHTML='<h1>🚀 ROCKET <span class="red">SELLERS</span> <small class="y">· Sala '+S.code+'</small></h1>';$.append(h);
+ if(S.ph==='lobby'){const u=location.origin+'/?c='+S.code;const c=document.createElement('div');c.className='card';c.style.textAlign='center';
+  c.innerHTML='<div class="big">Escanea el QR o entra a <span class="y"></span> con el código <span class="y"></span></div>';
+  c.querySelectorAll('span')[0].textContent=location.host;c.querySelectorAll('span')[1].textContent=S.code;
+  const i=document.createElement('img');i.src='/qr?t='+encodeURIComponent(u);i.style.cssText='width:260px;background:#fff;border-radius:12px;margin:10px';c.append(i);$.append(c);
+  const pc=document.createElement('div');pc.className='card';pc.append(tx('Jugadores conectados: '+S.players.length,'big'));S.players.forEach(p=>{const s=document.createElement('span');s.className='chip';s.textContent='🚀 '+p.name+(p.on?'':' (desconectado)');pc.append(s)});$.append(pc);
+  const b=btn('▶ INICIAR COMPETENCIA','start');b.disabled=!S.players.length;$.append(b);return}
+ if(S.ph==='final'){const t=['👑 EL REY DE LAS VENTAS','ASESOR ÉLITE','EXPERTO EN OBJECIONES'],ic=['🥇','🥈','🥉'],h=[210,160,120];
+  const pd=document.createElement('div');pd.className='pod';[1,0,2].forEach(k=>{const p=S.players[k];if(!p)return;const d=document.createElement('div');d.style.height=h[k]+'px';if(k===0)d.style.background='#b8860b';
+   d.append(tx(k===0?'🪑✨':'',''),tx(ic[k]+' '+p.name,'big'),tx(p.score+' pts',''),tx(t[k],'y'),tx(p.medals.join(' '),''));pd.append(d)});$.append(pd);
+  const rest=document.createElement('div');rest.className='card';S.players.slice(3).forEach((p,i)=>rest.append(tx((i+4)+'. '+p.name+' — '+p.score+' pts '+p.medals.join(' '),'')));if(S.players.length>3)$.append(rest);
+  $.append(btn('↺ Nueva partida','reset'));return}
+ const hd=tx(`Pregunta ${S.i} de ${S.n}`,'y');$.append(hd);
+ if(S.ph==='question'){const c=document.createElement('div');c.className='card';c.append(tx(S.q.q,'big'));
+  const bar=document.createElement('div');bar.className='bar';const bi=document.createElement('i');bar.append(bi);c.append(bar);
+  S.q.o.forEach((o,k)=>c.append(tx('ABCD'[k]+') '+o,'opt card')));$.append(c);const tot=20000;
+  tick=setInterval(()=>{bi.style.width=Math.max(0,(S.dl-Date.now())/tot*100)+'%'},100);
+  $.append(tx('Respondieron: '+S.players.length+' conectados','y'))}
+ if(S.ph==='bomb'){const c=document.createElement('div');c.className='card';c.append(tx('💣 ¡BOMBA DE OBJECIÓN! Deben neutralizarla: '+S.bombs.join(', '),'big'));$.append(c)}
+ if(S.ph==='reveal'&&S.rev){const c=document.createElement('div');c.className='card';c.append(tx(S.rev.q,'big'));S.rev.o.forEach((o,k)=>c.append(tx('ABCD'[k]+') '+o,'opt card'+(k===S.rev.ok?' ok':''))));c.append(tx('💡 '+S.rev.e,'y'));$.append(c)}
+ S.log.forEach(l=>$.append(tx(l,'chip')));$.append(track());
+ const lb=document.createElement('div');lb.className='card';lb.append(tx('🏆 Tabla de posiciones','big'));S.players.forEach((p,k)=>lb.append(tx((k+1)+'. '+p.name+' — '+p.score+' pts '+p.medals.join(' '),'')));$.append(lb);
+ const ct=document.createElement('div');ct.append(btn('⏭ Saltar / siguiente','skip','alt'),document.createTextNode(' '),btn('↺ Reiniciar','reset'));$.append(ct)}
+conn();
+</script></body></html>
